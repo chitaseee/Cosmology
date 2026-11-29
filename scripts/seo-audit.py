@@ -7,6 +7,7 @@ from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree as ET
 import json
 import re
+import sys
 
 ROOT = Path(".")
 BASE = "https://chitaseee.github.io/Cosmology/"
@@ -280,3 +281,21 @@ if issues:
         print(warning)
 else:
     print("No issues detected by these automated checks.")
+
+# In strict mode, fail the published build only for broken or missing essentials.
+# Editorial quality signals (e.g. thin content) remain visible warnings for planned work.
+if "--strict" in sys.argv:
+    blocking = {
+        "unreadable_html", "missing_title", "missing_canonical",
+        "canonical_outside_site", "placeholder_links", "invalid_jsonld",
+        "broken_internal_links", "duplicate_canonicals", "invalid_sitemap",
+        "missing_sitemap", "missing_sitemap_page", "duplicate_sitemap_urls",
+        "invalid_sitemap_host",
+    }
+    failures = {name: issues[name] for name in blocking if issues[name]}
+    if failures:
+        print("\nSTRICT AUDIT FAILED: blocking SEO integrity issues remain.")
+        for name, count in sorted(failures.items()):
+            print(f"  {name}: {count}")
+        raise SystemExit(1)
+    print("\nSTRICT AUDIT PASSED: no blocking SEO integrity issues.")
