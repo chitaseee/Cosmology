@@ -8,6 +8,7 @@ from xml.etree import ElementTree as ET
 import json
 import re
 import sys
+import datetime
 
 ROOT = Path(".")
 BASE = "https://chitaseee.github.io/Cosmology/"
@@ -239,29 +240,106 @@ for canonical, count in canonicals.items():
 
 if SITEMAP.exists():
     try:
-        tree = ET.parse(SITEMAP)
-        ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-        sitemap_urls = [n.text.strip() for n in tree.findall(".//sm:loc", ns) if n.text]
-        if len(sitemap_urls) != len(set(sitemap_urls)):
-            issues["duplicate_sitemap_urls"] += len(sitemap_urls) - len(set(sitemap_urls))
-            warnings.append("WARN sitemap.xml contains duplicate URLs")
-        for url in sitemap_urls:
+        sitemap_bytes = SITEMAP.read_bytes()
+        if len(sitemap_bytes) > 50 * 1024 * 1024:
+            issues["sitemap_too_large"] += 1
+            warnings.append("WARN sitemap.xml exceeds Google's 50 MB uncompressed size limit")
+        sitemap_text = sitemap_bytes.decode("utf-8")
+        if not sitemap_text.lstrip("\\ufeff \\t\\r\\n").startswith('<?xml'):
+            issues["sitemap_missing_xml_declaration"] += 1
+            warnings.append("WARN sitemap.xml should begin with an XML declaration specifying UTF-8")
+        tree = ET.fromstring(sitemap_bytes)
+        ns_uri = "http://www.sitemaps.org/schemas/sitemap/0.9"
+        ns = {"sm": ns_uri}
+        if tree.tag != f"{{{ns_uri}}}urlset":
+            issues["invalid_sitemap_root"] += 1
+            warnings.append("WARN sitemap.xml root must be urlset in the standard sitemap namespace")
+        url_nodes = tree.findall("sm:url", ns)
+        if len(url_nodes) > 50000:
+            issues["sitemap_too_many_urls"] += 1
+            warnings.append("WARN sitemap.xml contains more than 50,000 URLs")
+        sitemap_urls = []
+        sitemap_lastmods = {}
+        page_records = {path.as_posix(): parser for path, parser, _ in records}
+        for node in url_nodes:
+            loc_nodes = node.findall("sm:loc", ns)
+            if len(loc_nodes) != 1 or not loc_nodes[0].text:
+                issues["invalid_sitemap_loc"] += 1
+                warnings.append("WARN sitemap.xml url entries must contain exactly one non-empty loc")
+                continue
+            url = loc_nodes[0].text.strip()
+            sitemap_urls.append(url)
+            lastmod_nodes = node.findall("sm:lastmod", ns)
+            if len(lastmod_nodes) > 1:
+                issues["invalid_sitemap_lastmod"] += 1
+                warnings.append(f"WARN sitemap URL has multiple lastmod values: {url}")
+            elif lastmod_nodes:
+                value = (lastmod_nodes[0].text or "").strip()
+                try:
+                    if "T" in value:
+                        datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+                    else:
+                        datetime.date.fromisoformat(value)
+                    sitemap_lastmods[url] = value
+                except ValueError:
+                    issues["invalid_sitemap_lastmod"] += 1
+                    warnings.append(f"WARN sitemap URL has invalid lastmod value: {url} -> {value}")
+
             parsed = urlparse(url)
             if parsed.scheme != "https" or parsed.netloc != "chitaseee.github.io" or not parsed.path.startswith(BASE_PATH):
                 issues["invalid_sitemap_host"] += 1
                 warnings.append(f"WARN sitemap URL has unexpected host or path: {url}")
                 continue
+            if parsed.query or parsed.fragment:
+                issues["sitemap_query_or_fragment"] += 1
+                warnings.append(f"WARN sitemap URL contains query or fragment: {url}")
+            if not parsed.path.endswith("/"):
+                issues["sitemap_missing_trailing_slash"] += 1
+                warnings.append(f"WARN sitemap URL should use the canonical trailing-slash path: {url}")
             relative = parsed.path[len(BASE_PATH):].strip("/")
             target = ROOT / relative / "index.html" if relative else ROOT / "index.html"
             if not target.is_file():
                 issues["missing_sitemap_page"] += 1
                 warnings.append(f"WARN sitemap URL has no local page: {url}")
-            if parsed.query or parsed.fragment:
-                issues["sitemap_query_or_fragment"] += 1
-                warnings.append(f"WARN sitemap URL contains query or fragment: {url}")
-    except (ET.ParseError, OSError) as exc:
+                continue
+            parser = page_records.get(target.as_posix())
+            if parser is None:
+                issues["unparsed_sitemap_page"] += 1
+                warnings.append(f"WARN sitemap target was not included in the HTML audit: {url}")
+            else:
+                if parser.canonical != url:
+                    issues["sitemap_canonical_mismatch"] += 1
+                    warnings.append(f"WARN sitemap URL does not match page canonical: {url} -> {parser.canonical}")
+                if "noindex" in parser.robots:
+                    issues["sitemap_noindex_page"] += 1
+                    warnings.append(f"WARN sitemap includes a page marked noindex: {url}")
+
+        if len(sitemap_urls) != len(set(sitemap_urls)):
+            issues["duplicate_sitemap_urls"] += len(sitemap_urls) - len(set(sitemap_urls))
+            warnings.append("WARN sitemap.xml contains duplicate URLs")
+        if len(sitemap_urls) != len(url_nodes):
+            issues["invalid_sitemap_loc"] += 1
+
+        txt_path = ROOT / "sitemap.txt"
+        if not txt_path.is_file():
+            issues["missing_text_sitemap"] += 1
+            warnings.append("WARN sitemap.txt is missing")
+        else:
+            text_urls = [line.strip() for line in txt_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            if len(text_urls) != len(set(text_urls)):
+                issues["duplicate_text_sitemap_urls"] += len(text_urls) - len(set(text_urls))
+                warnings.append("WARN sitemap.txt contains duplicate URLs")
+            if set(text_urls) != set(sitemap_urls):
+                issues["text_sitemap_mismatch"] += len(set(text_urls) ^ set(sitemap_urls))
+                warnings.append("WARN sitemap.txt and sitemap.xml do not contain the same URL set")
+            for url in text_urls:
+                parsed = urlparse(url)
+                if parsed.scheme != "https" or parsed.netloc != "chitaseee.github.io" or not parsed.path.startswith(BASE_PATH) or parsed.query or parsed.fragment:
+                    issues["invalid_text_sitemap_url"] += 1
+                    warnings.append(f"WARN sitemap.txt contains an invalid URL: {url}")
+    except (ET.ParseError, OSError, UnicodeDecodeError) as exc:
         issues["invalid_sitemap"] += 1
-        warnings.append(f"WARN sitemap.xml could not be parsed: {exc}")
+        warnings.append(f"WARN sitemap.xml could not be parsed as UTF-8 XML: {exc}")
 else:
     issues["missing_sitemap"] += 1
     warnings.append("WARN sitemap.xml is missing")
@@ -290,7 +368,12 @@ if "--strict" in sys.argv:
         "canonical_outside_site", "placeholder_links", "invalid_jsonld",
         "broken_internal_links", "duplicate_canonicals", "invalid_sitemap",
         "missing_sitemap", "missing_sitemap_page", "duplicate_sitemap_urls",
-        "invalid_sitemap_host",
+        "invalid_sitemap_host", "sitemap_missing_xml_declaration",
+        "invalid_sitemap_root", "invalid_sitemap_loc", "invalid_sitemap_lastmod",
+        "sitemap_too_large", "sitemap_too_many_urls", "sitemap_canonical_mismatch",
+        "sitemap_noindex_page", "unparsed_sitemap_page", "sitemap_missing_trailing_slash",
+        "missing_text_sitemap", "duplicate_text_sitemap_urls", "text_sitemap_mismatch",
+        "invalid_text_sitemap_url",
     }
     failures = {name: issues[name] for name in blocking if issues[name]}
     if failures:
