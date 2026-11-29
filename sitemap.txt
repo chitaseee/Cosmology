@@ -55,6 +55,8 @@ https://chitaseee.github.io/Cosmology/fa/mars-exploration/
 https://chitaseee.github.io/Cosmology/en/mars-exploration/
 https://chitaseee.github.io/Cosmology/fa/kuiper-belt/
 https://chitaseee.github.io/Cosmology/en/kuiper-belt/
+https://chitaseee.github.io/Cosmology/fa/live-explorer/
+https://chitaseee.github.io/Cosmology/en/live-explorer/
 https://chitaseee.github.io/Cosmology/fa/iss/
 https://chitaseee.github.io/Cosmology/en/iss/
 https://chitaseee.github.io/Cosmology/fa/phobos-deimos/
