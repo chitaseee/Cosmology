@@ -30,9 +30,11 @@ jobs:
           test -f index.html
           test -f admin/index.html
           touch .nojekyll
-      - name: Repair legacy source links
+      - name: Audit source pages before build repairs
+        run: python scripts/seo-audit.py
+      - name: Repair legacy source links for published artifact
         run: python scripts/repair-legacy-source-links.py
-      - name: Run SEO quality audit
+      - name: Audit generated site output
         run: python scripts/seo-audit.py
       - name: Validate sitemap
         run: |
