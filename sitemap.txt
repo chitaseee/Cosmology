@@ -137,3 +137,7 @@ https://chitaseee.github.io/Cosmology/fa/lunar-eclipses/
 https://chitaseee.github.io/Cosmology/en/lunar-eclipses/
 https://chitaseee.github.io/Cosmology/fa/solar-eclipses/
 https://chitaseee.github.io/Cosmology/en/solar-eclipses/
+https://chitaseee.github.io/Cosmology/fa/astronomy/
+https://chitaseee.github.io/Cosmology/en/astronomy/
+https://chitaseee.github.io/Cosmology/fa/universe/
+https://chitaseee.github.io/Cosmology/en/universe/
