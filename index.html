@@ -418,7 +418,7 @@ jupiter:['bands',[[0,160,105,70],[.3,205,160,115],[.55,236,214,182],[.8,196,140,
 uranus:['bands',[[0,120,200,210],[.5,140,215,220],[1,170,230,235]],3,.3,0],neptune:['bands',[[0,40,70,190],[.5,60,100,215],[1,110,150,240]],5,1,2],pluto:['rock',[190,165,148]],
 moon:['rock',[172,172,168]],io:['rock',[218,192,92]],europa:['rock',[225,215,195]],ganymede:['rock',[150,136,120]],callisto:['rock',[104,94,84]],titan:['haze',[[0,185,115,50],[1,235,168,88]]],triton:['rock',[218,198,194]],charon:['rock',[152,146,150]]};
 const ATMO={earth:[0x5aa8ff,1.14],venus:[0xffd9a0,1.1],mars:[0xff9a6a,1.08],uranus:[0x8fe0ea,1.08],neptune:[0x5a7cff,1.1],titan:[0xffb060,1.15]};
-const VIEWS={system:{zoom:112,ids:null},inner:{zoom:40,ids:['mercury','venus','earth','mars']},outer:{zoom:150,ids:['jupiter','saturn','uranus','neptune']},dwarf:{zoom:170,ids:['pluto']},galaxy:{zoom:1000,ids:[]},sky:{zoom:520,ids:[]}};
+const VIEWS={system:{zoom:112,ids:null},inner:{zoom:40,ids:['mercury','venus','earth','mars']},outer:{zoom:150,ids:['jupiter','saturn','uranus','neptune']},dwarf:{zoom:170,ids:['pluto']},galaxy:{zoom:9000,ids:[]},sky:{zoom:520,ids:[]}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fa=(n,o)=>Number(n).toLocaleString(lang==='en'?'en-US':'fa-IR',o),KEY='cosmos-pro:v2';
 let renderer,scene,camera,root,starfield,asteroidField,clock,marker,maxAniso=1,clouds,constellationGroup=null,nightLayer=null,nightMaterial=null;
 let selected=bodies[3],selShown=false,paused=false,reverse=false,simDays=(Date.now()-EPOCH)/DAY,speed=1,zoom=112,targetZoom=112,theta=.65,phi=1.05,targetTheta=theta,targetPhi=phi,view='system',frameN=0,lastDate='';
@@ -463,7 +463,7 @@ function applyStaticLanguage(){
  const infoHead=document.querySelector('#info .eyebrow');if(infoHead)infoHead.textContent=en?'OBJECT PROFILE':'پرونده جرم';
  const section=document.querySelector('#info .section-title');if(section)section.textContent=en?'Orbital information':'اطلاعات مداری';
  set('overview','نمای کلی','Overview');const hub=$('scienceHub');if(hub)hub.textContent=en?'Science Center':'آزمایشگاه کیهان';const sh=$('scienceTitle');if(sh)sh.textContent=en?'Kayhan Science Center':'مرکز علمی کیهان';const ss=$('scienceSub');if(ss)ss.textContent=en?'Explore planets, Earth, missions and science learning in one place':'از منظومه تا مأموریت‌های فضایی؛ یک میز کار برای کاوش';const nl=document.querySelector('label[for=earthNight]');if(nl)nl.textContent=en?'Earth day/night':'شب و روز زمین';const ib=$('infoBack');if(ib){ib.title=en?'Hide panel':'پنهان‌کردن';ib.setAttribute('aria-label',ib.title)}
- const ch=$('centerHint');if(ch){ch.innerHTML=en?'<strong>Quick guide to Kayhan</strong>Drag the empty space to rotate the Solar System. Scroll or pinch to zoom. Select a planet or moon to view its profile. Use the menu on the right to switch between the Solar System, rocky planets, gas giants, dwarf planets and the Milky Way.':'<strong>راهنمای سریع کیهان</strong>برای چرخاندن منظومه، روی فضای خالی بکشید. برای نزدیک و دور شدن از اسکرول ماوس یا حرکت دو انگشت استفاده کنید. روی هر سیاره یا قمر کلیک کنید تا مشخصاتش نمایش داده شود. از منوی سمت راست برای جابه‌جایی بین منظومه شمسی، سیارات سنگی، غول‌های گازی، سیارات کوتوله و کهکشان راه شیری استفاده کنید.';}
+ const ch=$('centerHint');if(ch){ch.innerHTML=en?'<strong>Quick guide to Kayhan</strong>Drag to rotate. In the galaxy view, right-drag or Shift-drag to pan and use W/A/S/D or arrow keys to fly; Q/E move vertically. Scroll or pinch to zoom.':'<strong>راهنمای سریع کیهان</strong>برای چرخاندن صحنه بکشید. در نمای کهکشان با راست‌کلیک و کشیدن یا Shift+کشیدن جابه‌جا شوید؛ با W/A/S/D یا کلیدهای جهت پرواز کنید و با Q/E بالا و پایین بروید. اسکرول برای زوم است.';}
  const legend=document.querySelector('.legend');if(legend)legend.innerHTML=en?'<span><i class="dot"></i> Solar System objects</span><span>Distances are compressed · textures are procedurally generated</span>':'<span><i class="dot"></i> اجرام منظومه</span><span>فاصله‌ها فشرده‌اند · بافت‌ها به‌صورت رویه‌ای تولید می‌شوند</span>';
  const ctl=document.querySelector('.control-head');if(ctl)ctl.innerHTML=en?'<span>Experience controls</span><small>Scene settings</small>':'<span>کنترل تجربه</span><small>تنظیمات صحنه</small>';
  const pairs=[['orbits','نمایش مدارها','Show orbital paths'],['labels','نام اجرام','Object labels'],['asteroids','کمربند سیارکی','Asteroid belt'],['moons','قمرها','Moons'],['follow','دنبال کردن جرم انتخابی','Follow selected object'],['earthNight','شب و روز زمین','Earth day/night']];
@@ -512,6 +512,19 @@ else{const t=Math.pow(Math.random(),.65),r=Rr*(.08+.92*t),a=r/Rr*tw+(i%arms)*6.2
 p[i*3]=x;p[i*3+1]=y;p[i*3+2]=z;col.copy(a1).lerp(a2,k).multiplyScalar(.55+Math.random()*.45);c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b}
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));
 return new THREE.Points(g,new THREE.PointsMaterial({size:1.7,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}))}
+function galaxyGlowTexture(tint){
+ const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.translate(256,256);
+ const rgb=((tint>>16)&255)+','+((tint>>8)&255)+','+(tint&255);
+ const halo=x.createRadialGradient(0,0,8,0,0,245);
+ halo.addColorStop(0,'rgba(255,255,255,.95)');halo.addColorStop(.12,'rgba(255,235,205,.72)');
+ halo.addColorStop(.34,'rgba('+rgb+',.36)');halo.addColorStop(.72,'rgba('+rgb+',.10)');halo.addColorStop(1,'rgba(0,0,0,0)');
+ x.fillStyle=halo;x.beginPath();x.arc(0,0,245,0,Math.PI*2);x.fill();
+ for(let arm=0;arm<3;arm++){x.save();x.rotate(arm*Math.PI*2/3);x.beginPath();
+  for(let i=0;i<=220;i++){const t=i/220,r=12+t*205,a=t*Math.PI*2.7,px=Math.cos(a)*r,py=Math.sin(a)*r*.58;if(i===0)x.moveTo(px,py);else x.lineTo(px,py)}
+  x.strokeStyle='rgba('+rgb+',.30)';x.lineWidth=13;x.shadowColor='#d9e8ff';x.shadowBlur=15;x.stroke();x.restore()}
+ const core=x.createRadialGradient(0,0,0,0,0,54);core.addColorStop(0,'rgba(255,255,245,.95)');core.addColorStop(.35,'rgba(255,225,190,.55)');core.addColorStop(1,'rgba(255,220,180,0)');
+ x.fillStyle=core;x.beginPath();x.arc(0,0,54,0,Math.PI*2);x.fill();return new THREE.CanvasTexture(c);
+}
 function buildGalaxy(){gal=new THREE.Group();mw=spiral(38000,420,4,5.2,[1,.78,.5],[.45,.6,1]);mw.position.copy(GC);gal.add(mw);
 andro=spiral(12000,130,2,4,[1,.7,.55],[.8,.5,1]);andro.position.set(-900,220,-760);andro.rotation.set(.9,0,.4);gal.add(andro);
 // Deep-space galaxy catalogue. Positions and sizes are schematic, not a distance-accurate map.
@@ -538,10 +551,12 @@ const deepGalaxies=[
 ['کهکشان ان‌جی‌سی ۴۵۶۵','NGC 4565',4780,-760,2400,66,0xffc28d]
 ];
 for(const [faName,enName,x,y,z,size,tint] of deepGalaxies){
- const g=spiral(1800,size,3,4.7,[1,.82,.62],[.48,.62,1]);
+ const g=spiral(2600,size,3,4.7,[1,.82,.62],[.48,.62,1]);
  g.position.set(x,y,z);g.rotation.set(.35+(x%7)*.03,.4+(z%9)*.02,.2);gal.add(g);
+ const glowSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:galaxyGlowTexture(tint),transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false}));
+ glowSprite.position.set(x,y,z);glowSprite.scale.set(size*4.6,size*3.1,1);glowSprite.renderOrder=2;gal.add(glowSprite);
  const label={fa:faName,en:enName},sp=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture(tl(label)),transparent:true,depthTest:false}));
- sp.position.set(x,y+size*.95,z);sp.scale.set(112,25,1);sp.renderOrder=999;gal.add(sp);glx.push(label);
+ sp.position.set(x,y+size*1.25,z);sp.scale.set(150,34,1);sp.renderOrder=999;gal.add(sp);label.sp=sp;glx.push(label);
 }
 const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sg.scale.set(26,26,1);gal.add(sg);
 const lab=(fa,en,x,y,z,s)=>{const g={fa,en},sp=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture(tl(g)),transparent:true,depthTest:false}));sp.position.set(x,y,z);sp.scale.set(s*4,s,1);sp.renderOrder=999;gal.add(sp);g.sp=sp;glx.push(g)};
@@ -667,7 +682,7 @@ try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'hig
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.25:1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;maxAniso=renderer.capabilities.getMaxAnisotropy();
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();toast(lang==='en'?'Graphics context lost. The browser will try to restore it.':'اتصال گرافیکی قطع شد؛ مرورگر برای بازیابی تلاش می‌کند.')});canvas.addEventListener('webglcontextrestored',()=>{toast(lang==='en'?'Graphics restored':'گرافیک بازیابی شد')});
 try{await Promise.race([document.fonts.load('700 42px Vazirmatn','کیهان'),new Promise(r=>setTimeout(r,1500))])}catch(err){}
-scene=new THREE.Scene();scene.background=new THREE.Color(0x040711);camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,20000);camera.position.set(0,30,100);
+scene=new THREE.Scene();scene.background=new THREE.Color(0x040711);camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100000);camera.position.set(0,30,100);
 scene.add(new THREE.AmbientLight(0x34415c,.75));scene.add(new THREE.PointLight(0xfff2dd,2.6,0,0));scene.add(new THREE.HemisphereLight(0x8ba9d6,0x10101c,.2));
 root=new THREE.Group();scene.add(root);clock=new THREE.Clock();
 const starN=26000,sp=new Float32Array(starN*3),sc=new Float32Array(starN*3);for(let i=0;i<starN;i++){const r=1200+Math.random()*7800,a=Math.random()*Math.PI*2,u=Math.random()*2-1,s=Math.sqrt(1-u*u),k=.45+Math.random()*.55,tint=Math.random();sp.set([r*s*Math.cos(a),r*u,r*s*Math.sin(a)],i*3);sc.set([k*(.8+.2*tint),k*.9,k*(1-.2*tint)],i*3)}
@@ -684,11 +699,11 @@ if(IS_WALL)applyWall();frame();$('loader').style.opacity=0;setTimeout(()=>$('loa
 /* ---------- UI bindings ---------- */
 function bind(){
 const ptrs=new Map();let moved=0,pinch0=0;const pd=()=>{const a=[...ptrs.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
-const tip=$('tip'),zoomBy=f=>{targetZoom=clamp(targetZoom*f,minZoom(),view==='galaxy'?12000:700)};
+const tip=$('tip'),zoomBy=f=>{targetZoom=clamp(targetZoom*f,minZoom(),view==='galaxy'?50000:700)};
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;stopTour();tip.classList.remove('on');if(ptrs.size===2)pinch0=pd()});
 canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse'){const b=screenPick(e.clientX,e.clientY);canvas.style.cursor=b?'pointer':'grab';tip.classList.toggle('on',!!b);if(b){tip.textContent=nm(b)+' · '+(lang==='en'?(b.parent?'MOON':(b.kind==='star'?'STAR':b.kind.toUpperCase())):cap(b.en));tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'}}return}
 const p=ptrs.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
-if(ptrs.size===2){const d=pd();zoomBy(pinch0/d);pinch0=d}else if(e.shiftKey){const pan=zoom/Math.max(1,innerHeight);fixedFocus.x-=dx*pan;fixedFocus.y+=dy*pan;if(!focusBody)focusTarget.copy(fixedFocus)}else{targetTheta-=dx*.005;targetPhi=clamp(targetPhi-dy*.005,.12,3.02)}});
+if(ptrs.size===2){const d=pd();zoomBy(pinch0/d);pinch0=d}else if(e.shiftKey||(e.buttons&2)){const pan=zoom/Math.max(1,innerHeight);fixedFocus.x-=dx*pan;fixedFocus.y+=dy*pan;if(!focusBody)focusTarget.copy(fixedFocus)}else{targetTheta-=dx*.005;targetPhi=clamp(targetPhi-dy*.005,.12,3.02)}});
 const up=e=>{if(!ptrs.has(e.pointerId))return;if(e.type==='pointerup'&&ptrs.size===1&&moved<6){const b=screenPick(e.clientX,e.clientY);if(b)selectBody(b)}ptrs.delete(e.pointerId)};
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 canvas.addEventListener('pointerleave',()=>tip.classList.remove('on'));
@@ -705,7 +720,17 @@ addEventListener('hashchange',()=>{const b=all.find(o=>o.id===location.hash.slic
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const typing=/^(text|search|date)$/.test(e.target.type||'');
 if(e.key==='Escape'){$('help').classList.remove('on');$('info').classList.add('hidden');selShown=false;document.body.classList.remove('has-selection');stopTour();if(typing)e.target.blur();return}if(typing)return;
 const k=e.key.toLowerCase();
-
+if(view==='galaxy'&&['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+ e.preventDefault();focusBody=null;fixedFocus.copy(focusTarget);
+ const step=Math.max(zoom*.10,35),forward=new THREE.Vector3(),right=new THREE.Vector3();
+ camera.getWorldDirection(forward);right.crossVectors(forward,camera.up).normalize();
+ if(k==='w'||k==='arrowup')focusTarget.addScaledVector(forward,step);
+ if(k==='s'||k==='arrowdown')focusTarget.addScaledVector(forward,-step);
+ if(k==='a'||k==='arrowleft')focusTarget.addScaledVector(right,-step);
+ if(k==='d'||k==='arrowright')focusTarget.addScaledVector(right,step);
+ if(k==='q')focusTarget.y+=step;if(k==='e')focusTarget.y-=step;
+ fixedFocus.copy(focusTarget);return;
+}
 if(/^[0-8]$/.test(k)){stopTour();selectBody(bodies[k==='0'?0:+k]);return}
 if(k==='9'){stopTour();selectBody(bodies[9]);return}
 ({h:goHome,l:()=>$('labels').click(),o:()=>$('orbits').click(),m:()=>$('moons').click(),f:()=>$('follow').click()})[k]?.()})}
