@@ -514,6 +514,35 @@ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAtt
 return new THREE.Points(g,new THREE.PointsMaterial({size:1.7,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}))}
 function buildGalaxy(){gal=new THREE.Group();mw=spiral(38000,420,4,5.2,[1,.78,.5],[.45,.6,1]);mw.position.copy(GC);gal.add(mw);
 andro=spiral(12000,130,2,4,[1,.7,.55],[.8,.5,1]);andro.position.set(-900,220,-760);andro.rotation.set(.9,0,.4);gal.add(andro);
+// Deep-space galaxy catalogue. Positions and sizes are schematic, not a distance-accurate map.
+const deepGalaxies=[
+['مثلث','Triangulum / M33',520,260,-1120,54,0x8dbbff],
+['ابر ماژلانی بزرگ','Large Magellanic Cloud',-520,-180,780,48,0xffbd91],
+['ابر ماژلانی کوچک','Small Magellanic Cloud',-680,130,920,34,0xb7a6ff],
+['کهکشان گرداب','Whirlpool / M51',1280,260,-420,72,0x9acbff],
+['کهکشان فرفره','Pinwheel / M101',-1420,360,-260,92,0xffc28d],
+['کهکشان کلاه مکزیکی','Sombrero / M104',1640,-220,620,58,0xffd7a1],
+['کهکشان چشم سیاه','Black Eye / M64',-1760,-140,520,48,0xb5a6ff],
+['کهکشان سیگار','Cigar / M82',1980,420,-900,42,0xff9f9f],
+['کهکشان بودابه','Bode / M81',2140,330,-1080,68,0x9acbff],
+['کهکشان آفتابگردان','Sunflower / M63',-2280,520,-980,58,0xffc28d],
+['کهکشان مجسمه‌ساز','Sculptor Galaxy',2460,-420,1040,62,0x9ad8d0],
+['قنطورس A','Centaurus A / NGC 5128',-2640,260,1280,66,0xffbd91],
+['خوشه سنبله','Virgo Cluster',3100,700,-1800,120,0xb7a6ff],
+['کهکشان بیضوی M87','Messier 87',3240,740,-1640,70,0xffd7a1],
+['کهکشان چرخ‌گاری','Cartwheel Galaxy',-3480,-600,-1900,62,0x9acbff],
+['کهکشان ان‌جی‌سی ۱۳۰۰','NGC 1300',3720,420,1880,66,0xffbd91],
+['کهکشان ان‌جی‌سی ۲۵۳','NGC 253',-3980,820,1560,78,0x9ad8d0],
+['کهکشان ان‌جی‌سی ۱۳۶۵','NGC 1365',4280,-520,-2200,72,0xb7a6ff],
+['کهکشان ان‌جی‌سی ۶۹۴۶','NGC 6946',-4520,640,-2100,68,0x9acbff],
+['کهکشان ان‌جی‌سی ۴۵۶۵','NGC 4565',4780,-760,2400,66,0xffc28d]
+];
+for(const [faName,enName,x,y,z,size,tint] of deepGalaxies){
+ const g=spiral(1800,size,3,4.7,[1,.82,.62],[.48,.62,1]);
+ g.position.set(x,y,z);g.rotation.set(.35+(x%7)*.03,.4+(z%9)*.02,.2);gal.add(g);
+ const label={fa:faName,en:enName},sp=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture(tl(label)),transparent:true,depthTest:false}));
+ sp.position.set(x,y+size*.95,z);sp.scale.set(112,25,1);sp.renderOrder=999;gal.add(sp);glx.push(label);
+}
 const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sg.scale.set(26,26,1);gal.add(sg);
 const lab=(fa,en,x,y,z,s)=>{const g={fa,en},sp=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture(tl(g)),transparent:true,depthTest:false}));sp.position.set(x,y,z);sp.scale.set(s*4,s,1);sp.renderOrder=999;gal.add(sp);g.sp=sp;glx.push(g)};
 lab('ما اینجا هستیم','You are here',0,30,0,24);lab('مرکز راه شیری','Galactic centre',GC.x,GC.y+60,GC.z,24);lab('آندرومدا','Andromeda',-900,340,-760,28);
@@ -638,10 +667,10 @@ try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'hig
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.25:1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;maxAniso=renderer.capabilities.getMaxAnisotropy();
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();toast(lang==='en'?'Graphics context lost. The browser will try to restore it.':'اتصال گرافیکی قطع شد؛ مرورگر برای بازیابی تلاش می‌کند.')});canvas.addEventListener('webglcontextrestored',()=>{toast(lang==='en'?'Graphics restored':'گرافیک بازیابی شد')});
 try{await Promise.race([document.fonts.load('700 42px Vazirmatn','کیهان'),new Promise(r=>setTimeout(r,1500))])}catch(err){}
-scene=new THREE.Scene();scene.background=new THREE.Color(0x040711);camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,5000);camera.position.set(0,30,100);
+scene=new THREE.Scene();scene.background=new THREE.Color(0x040711);camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,20000);camera.position.set(0,30,100);
 scene.add(new THREE.AmbientLight(0x34415c,.75));scene.add(new THREE.PointLight(0xfff2dd,2.6,0,0));scene.add(new THREE.HemisphereLight(0x8ba9d6,0x10101c,.2));
 root=new THREE.Group();scene.add(root);clock=new THREE.Clock();
-const starN=9500,sp=new Float32Array(starN*3),sc=new Float32Array(starN*3);for(let i=0;i<starN;i++){const r=800+Math.random()*900,a=Math.random()*Math.PI*2,u=Math.random()*2-1,s=Math.sqrt(1-u*u),k=.45+Math.random()*.55,tint=Math.random();sp.set([r*s*Math.cos(a),r*u,r*s*Math.sin(a)],i*3);sc.set([k*(.8+.2*tint),k*.9,k*(1-.2*tint)],i*3)}
+const starN=26000,sp=new Float32Array(starN*3),sc=new Float32Array(starN*3);for(let i=0;i<starN;i++){const r=1200+Math.random()*7800,a=Math.random()*Math.PI*2,u=Math.random()*2-1,s=Math.sqrt(1-u*u),k=.45+Math.random()*.55,tint=Math.random();sp.set([r*s*Math.cos(a),r*u,r*s*Math.sin(a)],i*3);sc.set([k*(.8+.2*tint),k*.9,k*(1-.2*tint)],i*3)}
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));sg.setAttribute('color',new THREE.BufferAttribute(sc,3));starfield=new THREE.Points(sg,new THREE.PointsMaterial({size:1.5,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.9}));scene.add(starfield);
 const N=4200,ap=new Float32Array(N*3);for(let i=0;i<N;i++){const a=Math.random()*Math.PI*2,r=27+Math.random()*4.8;ap.set([Math.cos(a)*r,(Math.random()-.5)*.9,Math.sin(a)*r],i*3)}
 const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(ap,3));asteroidField=new THREE.Points(ag,new THREE.PointsMaterial({color:0x9d927e,size:.12,transparent:true,opacity:.8}));scene.add(asteroidField);
@@ -655,14 +684,15 @@ if(IS_WALL)applyWall();frame();$('loader').style.opacity=0;setTimeout(()=>$('loa
 /* ---------- UI bindings ---------- */
 function bind(){
 const ptrs=new Map();let moved=0,pinch0=0;const pd=()=>{const a=[...ptrs.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
-const tip=$('tip'),zoomBy=f=>{targetZoom=clamp(targetZoom*f,minZoom(),view==='galaxy'?2600:700)};
+const tip=$('tip'),zoomBy=f=>{targetZoom=clamp(targetZoom*f,minZoom(),view==='galaxy'?12000:700)};
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;stopTour();tip.classList.remove('on');if(ptrs.size===2)pinch0=pd()});
 canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse'){const b=screenPick(e.clientX,e.clientY);canvas.style.cursor=b?'pointer':'grab';tip.classList.toggle('on',!!b);if(b){tip.textContent=nm(b)+' · '+(lang==='en'?(b.parent?'MOON':(b.kind==='star'?'STAR':b.kind.toUpperCase())):cap(b.en));tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'}}return}
 const p=ptrs.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
-if(ptrs.size===2){const d=pd();zoomBy(pinch0/d);pinch0=d}else{targetTheta-=dx*.005;targetPhi=clamp(targetPhi-dy*.005,.12,3.02)}});
+if(ptrs.size===2){const d=pd();zoomBy(pinch0/d);pinch0=d}else if(e.shiftKey){const pan=zoom/Math.max(1,innerHeight);fixedFocus.x-=dx*pan;fixedFocus.y+=dy*pan;if(!focusBody)focusTarget.copy(fixedFocus)}else{targetTheta-=dx*.005;targetPhi=clamp(targetPhi-dy*.005,.12,3.02)}});
 const up=e=>{if(!ptrs.has(e.pointerId))return;if(e.type==='pointerup'&&ptrs.size===1&&moved<6){const b=screenPick(e.clientX,e.clientY);if(b)selectBody(b)}ptrs.delete(e.pointerId)};
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 canvas.addEventListener('pointerleave',()=>tip.classList.remove('on'));
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('wheel',e=>{e.preventDefault();stopTour();zoomBy(Math.exp(e.deltaY*(e.deltaMode===1?.04:.0012)))},{passive:false});
 $('home').onclick=showLanguageSelection;$('overview').onclick=goHome;$('returnCosmos').onclick=goHome;$('travelNearby').onclick=()=>{const ids=($('travelNearby').dataset.ids||'').split(',').filter(Boolean);if(!ids.length)return;const next=ids.find(id=>id!==selected?.id)||ids[0];const target=all.find(x=>x.id===next);if(target)selectBody(target,true,true)};
 
